@@ -1,0 +1,296 @@
+'use strict';
+
+/* ══════════════════════════════════════════════════════════
+   ArenaCash KYC Prototype — script.js
+   ══════════════════════════════════════════════════════════ */
+
+// ── State ─────────────────────────────────────────────────
+const S = {
+  screen:        1,
+  history:       [1],
+  docType:       'CNH',
+  uploads:       { frente: true, verso: false, selfie: false },
+  progress:      42,
+  progressTimer: null,
+  toastTimer:    null,
+};
+
+const CLOCK = { 1: '09:41', 2: '10:07', 3: '13:23' };
+const UPLOAD_FILENAMES = {
+  frente: () => S.docType.toLowerCase() + '_frente.jpg',
+  verso:  () => S.docType.toLowerCase() + '_verso.jpg',
+  selfie: () => 'selfie.jpg',
+};
+const UPLOAD_PLACEHOLDERS = {
+  frente: 'Toque para adicionar',
+  verso:  'Toque para adicionar',
+  selfie: 'Rosto e documento visíveis na mesma foto',
+};
+const UPLOAD_LABELS = {
+  frente: 'Frente',
+  verso:  'Verso',
+  selfie: 'Selfie segurando o documento',
+  selfie_done: 'Selfie enviada',
+};
+
+// ── Navigation ────────────────────────────────────────────
+function navigate(to) {
+  if (to === S.screen) return;
+
+  const fromEl = document.getElementById('screen-' + S.screen);
+  const toEl   = document.getElementById('screen-' + to);
+  if (!fromEl || !toEl) return;
+
+  const forward = to > S.screen;
+
+  if (forward) {
+    S.history.push(to);
+    // exit: slide left
+    fromEl.classList.add('exit');
+    fromEl.classList.remove('active');
+    toEl.classList.add('active');
+    setTimeout(() => fromEl.classList.remove('exit'), 340);
+  } else {
+    // back: current slides right, previous comes from left
+    fromEl.classList.remove('active');
+    fromEl.style.transition = 'transform 300ms cubic-bezier(0.2,0.6,0.2,1)';
+    fromEl.style.transform  = 'translateX(100%)';
+
+    toEl.style.transition = 'none';
+    toEl.style.transform  = 'translateX(-30%)';
+    toEl.classList.add('active');
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      toEl.style.transition = 'transform 300ms cubic-bezier(0.2,0.6,0.2,1)';
+      toEl.style.transform  = '';
+    }));
+
+    setTimeout(() => {
+      fromEl.classList.remove('active');
+      fromEl.style.transition = '';
+      fromEl.style.transform  = '';
+    }, 320);
+  }
+
+  S.screen = to;
+  onScreenEnter(to);
+}
+
+function goBack() {
+  if (S.history.length <= 1) return;
+  S.history.pop();
+  navigate(S.history[S.history.length - 1]);
+}
+
+function onScreenEnter(n) {
+  updateClock(n);
+  if (n === 2) startProgress();
+  if (n === 3) animateSuccessEntry();
+}
+
+// ── Upload interaction ────────────────────────────────────
+function toggleUpload(id, side) {
+  const zone = document.getElementById(id);
+  if (!zone) return;
+
+  const nowUploaded = !zone.classList.contains('uploaded');
+  zone.classList.toggle('uploaded', nowUploaded);
+  S.uploads[side] = nowUploaded;
+
+  const iconContainer = zone.querySelector('.upload-icon') || zone.querySelector('.upload-icon-lg');
+  const iconEl        = iconContainer ? iconContainer.querySelector('svg') : null;
+  const titleEl       = zone.querySelector('.upload-title');
+  const hintEl        = zone.querySelector('.upload-hint');
+
+  if (nowUploaded) {
+    if (iconEl) setSvg(iconEl, 'check');
+    if (titleEl) titleEl.textContent = side === 'selfie' ? UPLOAD_LABELS.selfie_done : UPLOAD_LABELS[side];
+    if (hintEl)  hintEl.textContent  = UPLOAD_FILENAMES[side]();
+  } else {
+    if (iconEl) setSvg(iconEl, side === 'selfie' ? 'camera' : 'plus');
+    if (titleEl) titleEl.textContent = UPLOAD_LABELS[side] || '';
+    if (hintEl)  hintEl.textContent  = UPLOAD_PLACEHOLDERS[side] || '';
+  }
+
+  // clear error border if it was set
+  zone.style.borderColor = '';
+  updateSendBtn();
+}
+
+const SVG_PATHS = {
+  check:  '<polyline points="20 6 9 17 4 12"/>',
+  plus:   '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  camera: '<circle cx="12" cy="10" r="3"/><path d="M7 22v-1a5 5 0 0 1 10 0v1"/><path d="M5 8a2 2 0 0 1 2-2h1l1-2h6l1 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/>',
+};
+
+function setSvg(el, type) {
+  el.setAttribute('viewBox', '0 0 24 24');
+  el.innerHTML = SVG_PATHS[type] || '';
+}
+
+function updateSendBtn() {
+  const btn = document.getElementById('btn-send');
+  if (!btn) return;
+
+  const done = S.uploads.frente && S.uploads.verso && S.uploads.selfie;
+  btn.disabled = !done;
+
+  const missing = [S.uploads.frente, S.uploads.verso, S.uploads.selfie].filter(v => !v).length;
+  if (done) {
+    btn.innerHTML = `
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="white" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      Enviar documentos`;
+  } else {
+    btn.innerHTML = `Adicione mais ${missing} ${missing === 1 ? 'foto' : 'fotos'}`;
+  }
+}
+
+// ── Doc type selector ─────────────────────────────────────
+function selectDoc(btn) {
+  document.querySelectorAll('#doc-types .doc-opt')
+    .forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  S.docType = btn.textContent.trim();
+
+  // Update filenames for already-uploaded zones
+  if (S.uploads.frente) {
+    const h = document.querySelector('#up-frente .upload-hint');
+    if (h) h.textContent = UPLOAD_FILENAMES.frente();
+  }
+  if (S.uploads.verso) {
+    const h = document.querySelector('#up-verso .upload-hint');
+    if (h) h.textContent = UPLOAD_FILENAMES.verso();
+  }
+}
+
+// ── Confirmation modal (bottom sheet) ────────────────────
+function sendDocs() {
+  const allDone = S.uploads.frente && S.uploads.verso && S.uploads.selfie;
+  if (!allDone) {
+    showToast('Adicione todos os documentos antes de continuar.');
+    flashMissing();
+    return;
+  }
+  openModal();
+}
+
+function flashMissing() {
+  const map = { frente: 'up-frente', verso: 'up-verso', selfie: 'up-selfie' };
+  Object.entries(S.uploads).forEach(([side, uploaded]) => {
+    if (!uploaded) {
+      const zone = document.getElementById(map[side]);
+      if (!zone) return;
+      zone.style.borderColor = 'var(--error)';
+      zone.style.borderStyle = 'solid';
+      setTimeout(() => { zone.style.borderColor = ''; zone.style.borderStyle = ''; }, 1600);
+    }
+  });
+}
+
+function openModal() {
+  const overlay = document.getElementById('modal-overlay');
+  if (!overlay) return;
+
+  // Populate checklist
+  document.getElementById('modal-doctype').textContent  = S.docType;
+  document.getElementById('modal-frente').textContent   = UPLOAD_FILENAMES.frente();
+  document.getElementById('modal-verso').textContent    = UPLOAD_FILENAMES.verso();
+  document.getElementById('modal-selfie').textContent   = UPLOAD_FILENAMES.selfie();
+
+  overlay.classList.add('show');
+}
+
+function closeModal() {
+  const overlay = document.getElementById('modal-overlay');
+  if (overlay) overlay.classList.remove('show');
+}
+
+function confirmSend() {
+  closeModal();
+  const btn = document.getElementById('btn-send');
+  if (btn) {
+    btn.innerHTML = `
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="white" stroke-width="2">
+        <circle cx="12" cy="12" r="10" stroke-dasharray="60" stroke-dashoffset="60"
+          style="animation:spin 0.8s linear infinite;transform-origin:center"/>
+      </svg>
+      Enviando...`;
+    btn.disabled = true;
+  }
+  setTimeout(() => navigate(2), 900);
+}
+
+// ── Progress bar (screen 2) ───────────────────────────────
+function startProgress() {
+  if (S.progressTimer) return;
+  S.progressTimer = setInterval(() => {
+    if (S.progress >= 88) return;
+    S.progress = Math.min(S.progress + Math.random() * 3.5, 88);
+    const pct = Math.round(S.progress);
+    const bar = document.getElementById('ap-bar');
+    const lbl = document.getElementById('ap-pct');
+    if (bar) bar.style.width = pct + '%';
+    if (lbl) lbl.textContent = pct + '%';
+  }, 1800);
+}
+
+// ── Screen 3: success entry animation ────────────────────
+function animateSuccessEntry() {
+  const check = document.querySelector('.success-check');
+  if (check) {
+    check.style.animation = 'none';
+    void check.offsetWidth; // reflow
+    check.style.animation = '';
+  }
+}
+
+// ── Toast ─────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.remove('show');
+  void t.offsetWidth;
+  t.classList.add('show');
+  clearTimeout(S.toastTimer);
+  S.toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Clock ─────────────────────────────────────────────────
+function updateClock(n) {
+  const el = document.getElementById('clock-' + n);
+  if (el) el.textContent = CLOCK[n] || liveTime();
+}
+function liveTime() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+// ── Init ──────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Restore initial upload state (frente pre-uploaded as demo)
+  const frenteZone = document.getElementById('up-frente');
+  if (frenteZone && frenteZone.classList.contains('uploaded')) {
+    S.uploads.frente = true;
+  }
+
+  updateSendBtn();
+  updateClock(1);
+
+  // Close modal on overlay background click
+  const overlay = document.getElementById('modal-overlay');
+  if (overlay) {
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) closeModal();
+    });
+  }
+
+  // Keyboard: Escape closes modal
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+});

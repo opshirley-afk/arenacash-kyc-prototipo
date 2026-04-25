@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ArenaCash — KYC em Menos de 24h</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div class="phone">
+
+  <!-- ════════════════════════════════════════════════════
+       TELA 1 — Envio de documentos
+       ════════════════════════════════════════════════════ -->
+  <div class="screen active" id="screen-1">
+
+    <div class="status-bar">
+      <span class="time" id="clock-1">09:41</span>
+      <div class="status-icons">
+        <svg viewBox="0 0 20 14"><rect x="0" y="0" width="18" height="12" rx="2"/><rect x="1" y="1" width="10" height="10" rx="1" fill="#0A0A0A"/><path d="M19 4v4" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+
+    <div class="app-header">
+      <button class="back-btn" onclick="goBack()" aria-label="Voltar">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <span class="header-title">Verificação de identidade</span>
+      <div class="header-logo"><span class="a">A</span><span class="rest">renaCash</span></div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-steps">
+        <div class="step-dot done"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <div class="step-line done"></div>
+        <div class="step-dot active">2</div>
+        <div class="step-line"></div>
+        <div class="step-dot idle">3</div>
+      </div>
+      <div class="step-labels">
+        <span class="step-lbl done">Cadastro</span>
+        <span class="step-lbl active">Documentos</span>
+        <span class="step-lbl idle">Análise</span>
+      </div>
+    </div>
+
+    <div class="screen-body" style="padding: 0 24px; gap: 18px; display: flex; flex-direction: column;">
+
+      <div style="padding-top:16px">
+        <p class="section-title">Envie seu documento</p>
+        <p class="section-sub">Precisamos confirmar sua identidade. Você recebe o resultado em até 24 horas.</p>
+      </div>
+
+      <div>
+        <p class="field-label">Tipo de documento</p>
+        <div class="doc-options" id="doc-types">
+          <button class="doc-opt selected" onclick="selectDoc(this)">CNH</button>
+          <button class="doc-opt" onclick="selectDoc(this)">RG</button>
+          <button class="doc-opt" onclick="selectDoc(this)">Passaporte</button>
+        </div>
+      </div>
+
+      <div>
+        <p class="field-label" style="margin-bottom:10px">Fotos do documento</p>
+        <div class="upload-grid">
+          <div class="upload-zone uploaded" id="up-frente" onclick="toggleUpload('up-frente','frente')">
+            <div class="upload-icon">
+              <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <p class="upload-title">Frente</p>
+            <p class="upload-hint" id="hint-frente">cnh_frente.jpg</p>
+          </div>
+          <div class="upload-zone" id="up-verso" onclick="toggleUpload('up-verso','verso')">
+            <div class="upload-icon">
+              <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </div>
+            <p class="upload-title">Verso</p>
+            <p class="upload-hint" id="hint-verso">Toque para adicionar</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="field-label" style="margin-bottom:10px">Selfie com o documento</p>
+        <div class="upload-zone-wide" id="up-selfie" onclick="toggleUpload('up-selfie','selfie')">
+          <div class="upload-icon-lg">
+            <svg viewBox="0 0 24 24" id="selfie-icon"><circle cx="12" cy="10" r="3"/><path d="M7 22v-1a5 5 0 0 1 10 0v1"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
+          </div>
+          <p class="upload-title" id="selfie-title">Selfie segurando o documento</p>
+          <p class="upload-hint" id="selfie-hint">Rosto e documento visíveis na mesma foto</p>
+        </div>
+      </div>
+
+      <div class="info-banner">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <p><strong>Analisado em até 24h.</strong> Nossa equipe revisa cada documento manualmente. Você recebe uma notificação assim que concluído.</p>
+      </div>
+
+      <div style="height:4px"></div>
+    </div>
+
+    <div class="cta-footer">
+      <button class="btn-primary" id="btn-send" onclick="sendDocs()">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="white" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Enviar documentos
+      </button>
+      <button class="btn-tertiary" onclick="showToast('Você pode enviar depois pelo menu Perfil.')">Enviar mais tarde</button>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="showToast('Conta em verificação — volte em breve!')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span>
+      </div>
+      <div class="nav-item active">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Investir</span>
+      </div>
+      <div class="nav-item" onclick="showToast('Sua carteira estará disponível após a ativação.')">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>Carteira</span>
+      </div>
+      <div class="nav-item" onclick="showToast('Perfil carregando...')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Perfil</span>
+      </div>
+    </div>
+
+  </div><!-- /screen-1 -->
+
+
+  <!-- ════════════════════════════════════════════════════
+       TELA 2 — Status da verificação
+       ════════════════════════════════════════════════════ -->
+  <div class="screen" id="screen-2">
+
+    <div class="status-bar">
+      <span class="time" id="clock-2">10:07</span>
+      <div class="status-icons">
+        <svg viewBox="0 0 20 14"><rect x="0" y="0" width="18" height="12" rx="2"/><rect x="1" y="1" width="13" height="10" rx="1" fill="#0A0A0A"/><path d="M19 4v4" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+
+    <div class="app-header">
+      <button class="back-btn" onclick="goBack()" aria-label="Voltar">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <span class="header-title">Verificação em andamento</span>
+      <div class="header-logo"><span class="a">A</span><span class="rest">renaCash</span></div>
+    </div>
+
+    <div class="status-hero">
+      <div class="status-pulse">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+      <p class="status-hero-title">Verificando sua identidade</p>
+      <p class="status-hero-sub">Seus documentos estão em análise.<br/>Notificamos quando concluído.</p>
+      <div class="sla-badge" id="sla-text">Previsão: até hoje às 10h41</div>
+    </div>
+
+    <div class="screen-body">
+
+      <!-- Progress bar animada -->
+      <div class="analysis-progress">
+        <div class="ap-header">
+          <span class="ap-title">Progresso da análise</span>
+          <span class="ap-pct" id="ap-pct">42%</span>
+        </div>
+        <div class="ap-bar-bg">
+          <div class="ap-bar-fill" id="ap-bar" style="width:42%"></div>
+        </div>
+        <div class="ap-steps">
+          <span class="ap-step done">Recebido</span>
+          <span class="ap-step active">Verificando</span>
+          <span class="ap-step">Compliance</span>
+          <span class="ap-step">Aprovado</span>
+        </div>
+      </div>
+
+      <!-- Timeline -->
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-dot done"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="tl-content">
+            <p class="tl-label">Documentos recebidos</p>
+            <p class="tl-meta done-meta">Concluído às 09:41 — há 26 min</p>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot active"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <div class="tl-content">
+            <p class="tl-label active">Verificação em andamento</p>
+            <p class="tl-meta">Analista revisando CNH + selfie</p>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot pending"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="tl-content">
+            <p class="tl-label" style="color:var(--n500)">Aprovação de compliance</p>
+            <p class="tl-meta">Aguardando verificação acima</p>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot pending"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/></svg></div>
+          <div class="tl-content" style="padding-bottom:0">
+            <p class="tl-label" style="color:var(--n500)">Conta ativada</p>
+            <p class="tl-meta">Você poderá investir imediatamente</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Stats do Q1 -->
+      <div style="padding:18px 24px 10px">
+        <p style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;font-weight:600;color:var(--n500);margin-bottom:12px">Seu KYC no contexto</p>
+      </div>
+      <div class="stat-row">
+        <div class="stat-card">
+          <p class="stat-value red">325h</p>
+          <p class="stat-label">Antes do SLA</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-value success">&lt;24h</p>
+          <p class="stat-label">Novo SLA</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-value">96%</p>
+          <p class="stat-label">Aprovação</p>
+        </div>
+      </div>
+
+      <!-- Cards de conteúdo -->
+      <div style="padding:18px 24px 6px">
+        <p style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;font-weight:600;color:var(--n500);margin-bottom:10px">Enquanto aguarda</p>
+      </div>
+      <div class="explore-card" onclick="showToast('Simulador em breve!')">
+        <div class="explore-icon"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <div>
+          <p class="et-title">Simule seus rendimentos</p>
+          <p class="et-sub">Veja quanto R$ 500 rende no CDB</p>
+        </div>
+        <div class="explore-arrow"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="explore-card" style="margin-bottom:0" onclick="showToast('Guia de investimentos em breve!')">
+        <div class="explore-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+        <div>
+          <p class="et-title">Entenda os produtos</p>
+          <p class="et-sub">CDB, LCI, Tesouro Direto explicados</p>
+        </div>
+        <div class="explore-arrow"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+
+      <div style="height:16px"></div>
+    </div>
+
+    <div class="cta-footer">
+      <button class="btn-primary" onclick="navigate(3)">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="white" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Simular aprovação
+      </button>
+      <button class="btn-tertiary" onclick="showToast('Notificações ativadas!')">Ativar notificações</button>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="showToast('Conta em verificação — volte em breve!')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span>
+      </div>
+      <div class="nav-item active">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Investir</span>
+      </div>
+      <div class="nav-item" onclick="showToast('Disponível após ativação.')">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>Carteira</span>
+      </div>
+      <div class="nav-item" onclick="showToast('Perfil carregando...')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Perfil</span>
+      </div>
+    </div>
+
+  </div><!-- /screen-2 -->
+
+
+  <!-- ════════════════════════════════════════════════════
+       TELA 3 — Conta ativada
+       ════════════════════════════════════════════════════ -->
+  <div class="screen" id="screen-3">
+
+    <div class="status-bar" style="background:var(--success)">
+      <span class="time" id="clock-3">13:23</span>
+      <div class="status-icons">
+        <svg viewBox="0 0 20 14"><rect x="0" y="0" width="18" height="12" rx="2"/><rect x="1" y="1" width="16" height="10" rx="1" fill="#1A8A4A"/><path d="M19 4v4" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+
+    <div class="success-hero">
+      <div class="success-check">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <p class="success-title">Identidade verificada!</p>
+      <p class="success-sub">Você está pronta para investir, Mariana.</p>
+      <div class="kyc-badge">KYC concluído em 3h 42min</div>
+    </div>
+
+    <div class="screen-body">
+
+      <div class="account-summary">
+        <div class="as-header">
+          <p class="as-label">Saldo disponível</p>
+          <p class="as-value">R$ 0,00</p>
+        </div>
+        <div class="as-row">
+          <span class="as-row-label">Status da conta</span>
+          <span class="as-row-value success">● Ativa</span>
+        </div>
+        <div class="as-row">
+          <span class="as-row-label">Plano</span>
+          <span class="as-row-value">Free</span>
+        </div>
+        <div class="as-row">
+          <span class="as-row-label">Investimento mínimo</span>
+          <span class="as-row-value red">A partir de R$ 50</span>
+        </div>
+        <div class="as-row">
+          <span class="as-row-label">Verificado em</span>
+          <span class="as-row-value">25/04/2026, 13:23</span>
+        </div>
+      </div>
+
+      <div class="products-section">
+        <p class="products-label">Comece a investir agora</p>
+        <div class="product-list">
+
+          <div class="product-card" onclick="showToast('Abrindo CDB Banco XP...')">
+            <div class="product-badge cdb">CDB</div>
+            <div class="product-info">
+              <p class="product-name">CDB Banco XP</p>
+              <p class="product-issuer">Liquidez diária · R$ 100 mín.</p>
+            </div>
+            <div class="product-rate">
+              <p class="rate-value">13,2% a.a.</p>
+              <p class="rate-label">103% CDI</p>
+            </div>
+          </div>
+
+          <div class="product-card" onclick="showToast('Abrindo LCI Itaú...')">
+            <div class="product-badge lci">LCI</div>
+            <div class="product-info">
+              <p class="product-name">LCI Itaú</p>
+              <p class="product-issuer">Isento IR · 90 dias</p>
+            </div>
+            <div class="product-rate">
+              <p class="rate-value">11,8% a.a.</p>
+              <p class="rate-label">92% CDI</p>
+            </div>
+          </div>
+
+          <div class="product-card" onclick="showToast('Abrindo Tesouro Selic 2029...')">
+            <div class="product-badge teso">TD</div>
+            <div class="product-info">
+              <p class="product-name">Tesouro Selic 2029</p>
+              <p class="product-issuer">Gov. Federal · R$ 50 mín.</p>
+            </div>
+            <div class="product-rate">
+              <p class="rate-value">12,9% a.a.</p>
+              <p class="rate-label">Selic + 0,14%</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div style="height:8px"></div>
+    </div>
+
+    <div class="cta-footer">
+      <button class="btn-primary" onclick="showToast('Redirecionando para o investimento...')">
+        Fazer primeiro investimento
+      </button>
+      <button class="btn-tertiary" onclick="showToast('Carregando catálogo completo...')">Ver todos os produtos</button>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item active">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span>
+      </div>
+      <div class="nav-item" onclick="showToast('Explorando investimentos...')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span>Investir</span>
+      </div>
+      <div class="nav-item" onclick="showToast('Carteira disponível — saldo R$ 0,00')">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>Carteira</span>
+      </div>
+      <div class="nav-item" onclick="showToast('Mariana Santos · Free · Ativa')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Perfil</span>
+      </div>
+    </div>
+
+  </div><!-- /screen-3 -->
+
+  <!-- Toast global -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ════════════════════════════════════════════════════
+       MODAL — Confirmar envio
+       ════════════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+
+      <div class="modal-header">
+        <p class="modal-title">Confirmar envio</p>
+        <button class="modal-close" onclick="closeModal()" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <p class="modal-sub">Revise antes de enviar para análise</p>
+
+      <ul class="modal-checklist">
+        <li class="modal-check-item">
+          <span class="check-icon">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <span>Tipo de documento: <strong id="modal-doctype">CNH</strong></span>
+        </li>
+        <li class="modal-check-item">
+          <span class="check-icon">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <span>Frente — <strong id="modal-frente">cnh_frente.jpg</strong></span>
+        </li>
+        <li class="modal-check-item">
+          <span class="check-icon">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <span>Verso — <strong id="modal-verso">cnh_verso.jpg</strong></span>
+        </li>
+        <li class="modal-check-item">
+          <span class="check-icon">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <span>Selfie — <strong id="modal-selfie">selfie.jpg</strong></span>
+        </li>
+      </ul>
+
+      <div class="modal-info">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Você receberá uma notificação quando a análise for concluída — em até 24h.
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal()">Revisar</button>
+        <button class="btn-primary" style="flex:1" onclick="confirmSend()">Confirmar envio</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /phone -->
+
+<script src="script.js"></script>
+</body>
+</html>
