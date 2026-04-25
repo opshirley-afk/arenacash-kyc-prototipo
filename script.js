@@ -4,6 +4,22 @@
    ArenaCash KYC Prototype — script.js
    ══════════════════════════════════════════════════════════ */
 
+// ── Analytics ─────────────────────────────────────────────
+function track(eventName, props = {}) {
+  console.log('[ArenaCash Analytics]', eventName, {
+    user_id: 'usr_demo_001',
+    plan_type: 'free',
+    ...props,
+    timestamp: new Date().toISOString(),
+  });
+}
+
+const SCREEN_EVENTS = {
+  1: { name: 'kyc_documents_screen',  props: { kyc_step: 'documents' } },
+  2: { name: 'kyc_processing_screen', props: { kyc_step: 'processing', document_type: () => S.docType, kyc_progress_pct: () => Math.round(S.progress), current_kyc_step: 'verificando' } },
+  3: { name: 'kyc_approved_screen',   props: { kyc_step: 'approved', document_type: () => S.docType } },
+};
+
 // ── State ─────────────────────────────────────────────────
 const S = {
   screen:        1,
@@ -86,6 +102,14 @@ function onScreenEnter(n) {
   updateClock(n);
   if (n === 2) startProgress();
   if (n === 3) animateSuccessEntry();
+
+  const ev = SCREEN_EVENTS[n];
+  if (ev) {
+    const resolved = Object.fromEntries(
+      Object.entries(ev.props).map(([k, v]) => [k, typeof v === 'function' ? v() : v])
+    );
+    track(ev.name, resolved);
+  }
 }
 
 // ── Upload interaction ────────────────────────────────────
@@ -94,8 +118,31 @@ function toggleUpload(id, side) {
   if (!zone) return;
 
   const nowUploaded = !zone.classList.contains('uploaded');
+
+  if (side === 'selfie') {
+    track('selfie_click', {
+      document_type: S.docType.toLowerCase(),
+      photos_completed_count: Object.values(S.uploads).filter(Boolean).length,
+    });
+  } else {
+    track('document_photo_click', {
+      photo_side: side,
+      document_type: S.docType.toLowerCase(),
+      already_has_photo: S.uploads[side],
+    });
+  }
+
   zone.classList.toggle('uploaded', nowUploaded);
   S.uploads[side] = nowUploaded;
+
+  if (nowUploaded) {
+    track('document_photo_uploaded', {
+      photo_side: side,
+      document_type: S.docType.toLowerCase(),
+      file_name: UPLOAD_FILENAMES[side](),
+      attempt_count: 1,
+    });
+  }
 
   const iconContainer = zone.querySelector('.upload-icon') || zone.querySelector('.upload-icon-lg');
   const iconEl        = iconContainer ? iconContainer.querySelector('svg') : null;
@@ -151,10 +198,16 @@ function updateSendBtn() {
 
 // ── Doc type selector ─────────────────────────────────────
 function selectDoc(btn) {
+  const previous = S.docType;
   document.querySelectorAll('#doc-types .doc-opt')
     .forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
   S.docType = btn.textContent.trim();
+
+  track('document_type_selected', {
+    document_type: S.docType.toLowerCase(),
+    previous_type: previous.toLowerCase(),
+  });
 
   // Update filenames for already-uploaded zones
   if (S.uploads.frente) {
@@ -195,6 +248,8 @@ function openModal() {
   const overlay = document.getElementById('modal-overlay');
   if (!overlay) return;
 
+  track('kyc_confirm_modal_view', { document_type: S.docType.toLowerCase() });
+
   // Populate checklist
   document.getElementById('modal-doctype').textContent  = S.docType;
   document.getElementById('modal-frente').textContent   = UPLOAD_FILENAMES.frente();
@@ -210,6 +265,11 @@ function closeModal() {
 }
 
 function confirmSend() {
+  track('kyc_submitted', {
+    document_type: S.docType.toLowerCase(),
+    has_selfie: S.uploads.selfie,
+    attempt_number: 1,
+  });
   closeModal();
   const btn = document.getElementById('btn-send');
   if (btn) {
@@ -285,12 +345,119 @@ document.addEventListener('DOMContentLoaded', () => {
   const overlay = document.getElementById('modal-overlay');
   if (overlay) {
     overlay.addEventListener('click', e => {
-      if (e.target === overlay) closeModal();
+      if (e.target === overlay) {
+        track('kyc_modal_close', { document_type: S.docType.toLowerCase(), close_method: 'background' });
+        closeModal();
+      }
     });
   }
 
   // Keyboard: Escape closes modal
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Escape') {
+      track('kyc_modal_close', { document_type: S.docType.toLowerCase(), close_method: 'keyboard_esc' });
+      closeModal();
+    }
   });
+
+  // ── Modal: X button e Revisar ────────────────────────────
+  document.querySelector('.modal-close')?.addEventListener('click', () => {
+    track('kyc_modal_close', { document_type: S.docType.toLowerCase(), close_method: 'x_button' });
+  });
+  document.querySelector('.btn-secondary')?.addEventListener('click', () => {
+    track('kyc_review_click', { document_type: S.docType.toLowerCase() });
+  });
+
+  // ── Tela 1: Back + Enviar mais tarde ────────────────────
+  document.querySelector('#screen-1 .back-btn')?.addEventListener('click', () => {
+    track('back_btn_click', { from_screen: 'kyc_documents_screen', kyc_step: 'documents' });
+  });
+  document.querySelector('#screen-1 .btn-tertiary')?.addEventListener('click', () => {
+    track('kyc_skip_click', {
+      kyc_step: 'documents',
+      document_type: S.docType.toLowerCase(),
+      photos_uploaded_count: Object.values(S.uploads).filter(Boolean).length,
+    });
+  });
+
+  // ── Tela 1: Nav bar ──────────────────────────────────────
+  const nav1 = document.querySelectorAll('#screen-1 .nav-item');
+  const NAV_LABELS_1 = ['home', 'investir', 'carteira', 'perfil'];
+  nav1.forEach((el, i) => {
+    el.addEventListener('click', () => {
+      track('nav_' + NAV_LABELS_1[i] + '_click', { from_screen: 'kyc_documents_screen', kyc_step: 'documents' });
+    });
+  });
+
+  // ── Tela 2: Back + CTAs + cards ─────────────────────────
+  document.querySelector('#screen-2 .back-btn')?.addEventListener('click', () => {
+    track('back_btn_click', { from_screen: 'kyc_processing_screen', kyc_step: 'processing' });
+  });
+  document.querySelector('#screen-2 .btn-primary')?.addEventListener('click', () => {
+    track('kyc_simulate_approval_click', {
+      current_kyc_step: 'verificando',
+      kyc_progress_pct: Math.round(S.progress),
+    });
+  });
+  document.querySelector('#screen-2 .btn-tertiary')?.addEventListener('click', () => {
+    track('kyc_notifications_click', {
+      document_type: S.docType.toLowerCase(),
+      current_kyc_step: 'verificando',
+      kyc_progress_pct: Math.round(S.progress),
+    });
+  });
+
+  const exploreCards = document.querySelectorAll('#screen-2 .explore-card');
+  const EXPLORE_TYPES = ['simulador_rendimentos', 'guia_produtos'];
+  exploreCards.forEach((card, i) => {
+    card.addEventListener('click', () => {
+      track('explore_card_click', {
+        content_type: EXPLORE_TYPES[i],
+        from_screen: 'kyc_processing_screen',
+      });
+    });
+  });
+
+  const nav2 = document.querySelectorAll('#screen-2 .nav-item');
+  const NAV_LABELS_2 = ['home', 'investir', 'carteira', 'perfil'];
+  nav2.forEach((el, i) => {
+    el.addEventListener('click', () => {
+      track('nav_' + NAV_LABELS_2[i] + '_click', { from_screen: 'kyc_processing_screen' });
+    });
+  });
+
+  // ── Tela 3: Produtos + CTAs + nav ───────────────────────
+  const productCards = document.querySelectorAll('#screen-3 .product-card');
+  const PRODUCTS = [
+    { asset_type: 'cdb',           asset_name: 'CDB Banco XP',      asset_rate: '13.2%', rate_label: '103% CDI' },
+    { asset_type: 'lci',           asset_name: 'LCI Itaú',           asset_rate: '11.8%', rate_label: '92% CDI'  },
+    { asset_type: 'tesouro_direto', asset_name: 'Tesouro Selic 2029', asset_rate: '12.9%', rate_label: 'Selic+0.14%' },
+  ];
+  productCards.forEach((card, i) => {
+    card.addEventListener('click', () => {
+      track('product_card_click', {
+        ...PRODUCTS[i],
+        position_in_list: i + 1,
+        entry_point: 'kyc_approved_screen',
+      });
+    });
+  });
+
+  document.querySelector('#screen-3 .btn-primary')?.addEventListener('click', () => {
+    track('first_investment_click', { entry_point: 'kyc_approved_screen', plan_type: 'free' });
+  });
+  document.querySelector('#screen-3 .btn-tertiary')?.addEventListener('click', () => {
+    track('product_catalog_click', { entry_point: 'kyc_approved_screen' });
+  });
+
+  const nav3 = document.querySelectorAll('#screen-3 .nav-item');
+  const NAV_LABELS_3 = ['home', 'investir', 'carteira', 'perfil'];
+  nav3.forEach((el, i) => {
+    el.addEventListener('click', () => {
+      track('nav_' + NAV_LABELS_3[i] + '_click', { from_screen: 'kyc_approved_screen' });
+    });
+  });
+
+  // ── Screen view inicial ──────────────────────────────────
+  track('kyc_documents_screen', { kyc_step: 'documents', document_type_preselected: S.docType.toLowerCase() });
 });
